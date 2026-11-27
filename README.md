@@ -100,4 +100,5 @@ data/
   manifest.json        ordered list of snapshot filenames
   2026-05-13.json       first register on file
   2026-08-03.json       second register on file
+  2026-10-13.json       third register on file
 ```
