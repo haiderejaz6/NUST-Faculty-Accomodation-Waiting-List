@@ -46,5 +46,10 @@ to be asked step by step:
 - Designations are normalised to standard ranks (Assistant Professor,
   Associate Professor, Professor, Tenured Professor, Lecturer, …) so the
   designation filter stays clean.
-- Source PDFs stay local (`*.pdf` is git-ignored); only JSON is published.
+- New source PDFs stay local (`*.pdf` is git-ignored); only JSON is published.
+  (The 3 Aug 2026 PDF predates this rule and is already tracked — leave it.)
+- Remote: `origin` = github.com/haiderejaz6/NUST-Faculty-Accomodation-Waiting-List,
+  live at https://haiderejaz6.github.io/NUST-Faculty-Accomodation-Waiting-List/
+  (Pages rebuilds ~1 min after a push; confirm `data/manifest.json` there
+  lists the new file before reporting done).
 - Preview locally with `python3 -m http.server 8000` (fetch() fails on file://).
