@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NUST Faculty Housing — Applicant Registry &amp; Queue Tracker</title>
-<meta name="description" content="Interactive, multi-snapshot registry of NUST faculty on-campus housing applicants — queue rank, waiting time, and a projected turn estimate based on observed movement between list updates.">
+<meta name="description" content="Interactive, multi-snapshot registry of NUST faculty on-campus housing applicants — your queue position over every register, a fitted projection of when your turn comes, and category-level statistics.">
 <meta name="robots" content="index, follow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,16 +13,20 @@
   :root{
     --blueprint:#0F2D4E;
     --blueprint-2:#16395E;
+    --blueprint-3:#1C4570;
     --line:#5C87AC;
     --line-soft:rgba(151,194,231,.16);
+    --grid:rgba(169,194,217,.16);
     --paper:#EEE8D9;
     --paper-2:#E4DCC8;
     --paper-line:#C9BFA3;
     --ink:#1C2430;
     --ink-soft:#5B6472;
     --brass:#C9974B;
+    --brass-hi:#E2B46A;
     --wax:#B6432F;
     --green:#5E9C6E;
+    --green-hi:#86C495;
     --mist:#E7EEF5;
     --mist-soft:#A9C2D9;
     --r:10px;
@@ -39,61 +43,95 @@
     min-height:100vh;
     padding:28px 28px 60px;
   }
+  @media(max-width:640px){ body{padding:16px 16px 48px;} }
   a{color:inherit;}
   .wrap{max-width:1280px;margin:0 auto;}
 
   /* ---------- Title block ---------- */
   .titleblock{
-    border:1.5px solid var(--mist-soft);
-    border-radius:4px;
-    display:grid;
-    grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr;
-    overflow:hidden;
-    margin-bottom:20px;
+    border:1.5px solid var(--mist-soft); border-radius:4px;
+    display:grid; grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr;
+    overflow:hidden; margin-bottom:20px;
   }
   .tb-cell{ padding:16px 18px; border-left:1px solid var(--mist-soft); }
   .tb-cell:first-child{border-left:none;}
-  .tb-label{
-    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:.12em;
-    text-transform:uppercase; color:var(--mist-soft); margin-bottom:6px;
-  }
+  .tb-label{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--mist-soft); margin-bottom:6px; }
   .tb-main h1{ font-family:'Space Grotesk', sans-serif; font-size:clamp(20px, 2.6vw, 27px); font-weight:700; margin:0 0 4px; letter-spacing:.01em;}
   .tb-main p{margin:0;font-size:12.5px;color:var(--mist-soft);}
   .tb-val{ font-family:'Space Grotesk', sans-serif; font-size:24px; font-weight:600; line-height:1.1;}
   .tb-val small{display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--mist-soft);font-weight:400;margin-top:3px;letter-spacing:.03em;}
+  @media(max-width:900px){
+    .titleblock{grid-template-columns:1fr 1fr;}
+    .tb-main{grid-column:1/-1;}
+    .tb-cell{border-left:none; border-top:1px solid var(--mist-soft);}
+    .tb-main{border-top:none;}
+    .tb-cell:nth-child(odd):not(.tb-main){border-left:1px solid var(--mist-soft);}
+  }
 
   /* ---------- Notice / error ---------- */
-  .notice{
-    background:var(--wax); color:#fff; border-radius:var(--r); padding:14px 18px;
-    margin-bottom:20px; font-size:13.5px; line-height:1.5; display:none;
-  }
+  .notice{ background:var(--wax); color:#fff; border-radius:var(--r); padding:14px 18px; margin-bottom:20px; font-size:13.5px; line-height:1.5; display:none; }
   .notice code{background:rgba(0,0,0,.2); padding:1px 5px; border-radius:4px; font-family:'IBM Plex Mono',monospace;}
 
-  /* ---------- Search panel ---------- */
-  .searchpanel{
-    background:var(--brass); color:#2b1e07; border-radius:var(--r); padding:18px 20px 20px;
-    margin-bottom:20px;
+  /* ---------- Hero: your position over time ---------- */
+  .hero{
+    background:var(--blueprint-2); border:1px solid var(--mist-soft); border-top:4px solid var(--brass);
+    border-radius:var(--r); padding:20px 22px 22px; margin-bottom:20px;
   }
-  .searchpanel h2{font-family:'Space Grotesk',sans-serif; font-size:16px; margin:0 0 4px;}
-  .searchpanel p{margin:0 0 12px; font-size:12.5px; color:#4a3714;}
-  .searchpanel input[type=text]{
-    width:100%; padding:12px 14px; border-radius:8px; border:1px solid #a97e39;
-    font-family:'IBM Plex Sans',sans-serif; font-size:15px; color:var(--ink); background:#fffaf0;
+  .hero h2{font-family:'Space Grotesk',sans-serif; font-size:20px; margin:0 0 4px;}
+  .hero > p{margin:0 0 14px; font-size:13px; color:var(--mist-soft); max-width:760px;}
+  .hero input[type=text]{
+    width:100%; padding:13px 15px; border-radius:8px; border:1px solid var(--paper-line);
+    font-family:'IBM Plex Sans',sans-serif; font-size:16px; color:var(--ink); background:var(--paper);
   }
-  .search-results{margin-top:14px; display:flex; flex-direction:column; gap:10px;}
-  .search-hit{
-    background:#fffaf0; border-radius:8px; padding:12px 14px; color:var(--ink);
-    display:grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap:10px; align-items:center;
+  .hero input[type=text]:focus{outline:2px solid var(--brass); outline-offset:1px;}
+  .hits{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
+  .hit{
+    background:var(--blueprint); border:1px solid var(--line-soft); color:var(--mist); border-radius:8px;
+    padding:8px 12px; font-family:inherit; font-size:12.5px; cursor:pointer; text-align:left;
   }
-  .search-hit .sh-name{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14px;}
-  .search-hit .sh-sub{font-size:11.5px; color:var(--ink-soft); margin-top:2px;}
-  .search-hit .sh-stat-label{font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin-bottom:2px;}
-  .search-hit .sh-stat-val{font-family:'Space Grotesk',sans-serif; font-size:15px; font-weight:600;}
-  .search-empty{font-size:12.5px; color:#4a3714; font-style:italic;}
-  @media(max-width:900px){ .search-hit{grid-template-columns:1fr 1fr;} }
+  .hit:hover{border-color:var(--brass);}
+  .hit.active{background:var(--brass); border-color:var(--brass); color:#1C1304;}
+  .hit b{font-family:'Space Grotesk',sans-serif; font-weight:600;}
+  .hit span{display:block; font-family:'IBM Plex Mono',monospace; font-size:10.5px; opacity:.8; margin-top:2px;}
+  .hits-empty{font-size:12.5px; color:var(--mist-soft); font-style:italic; margin-top:12px;}
+
+  .person{margin-top:18px; display:none;}
+  .person.show{display:block;}
+  .person-head{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:8px; margin-bottom:14px;}
+  .person-name{font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:700;}
+  .person-sub{font-size:12.5px; color:var(--mist-soft); margin-top:2px;}
+  .sharelink{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--mist-soft); background:none; border:1px solid var(--line-soft); border-radius:6px; padding:6px 10px; cursor:pointer;}
+  .sharelink:hover{color:var(--brass); border-color:var(--brass);}
+  .tiles{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-bottom:16px;}
+  .tile{background:var(--blueprint); border:1px solid var(--line-soft); border-radius:8px; padding:11px 13px;}
+  .tile.key{border-color:var(--brass);}
+  .tile-l{font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--mist-soft); margin-bottom:5px;}
+  .tile-v{font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; line-height:1.15;}
+  .tile-s{font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--mist-soft); margin-top:4px;}
+  @media(max-width:1000px){ .tiles{grid-template-columns:repeat(3,minmax(0,1fr));} }
+  @media(max-width:560px){ .tiles{grid-template-columns:repeat(2,minmax(0,1fr));} .tile-v{font-size:17px;} }
+
+  .legend{display:flex; flex-wrap:wrap; gap:16px; font-size:12px; color:var(--mist-soft); margin:0 0 6px;}
+  .legend i{display:inline-block; width:22px; height:0; border-top:2px solid; vertical-align:middle; margin-right:6px;}
+  .legend i.obs{border-color:var(--brass-hi);}
+  .legend i.own{border-color:var(--brass-hi); border-top-style:dashed;}
+  .legend i.pace{border-color:var(--green-hi); border-top-style:dashed;}
+  .chartbox{position:relative; width:100%;}
+  .chartbox svg{display:block; width:100%; height:auto; overflow:visible;}
+  .chartbox text{font-family:'IBM Plex Mono',monospace; font-size:11px; fill:var(--mist-soft);}
+  .chartbox .lbl-strong{fill:var(--mist); font-weight:600;}
+  .tip{
+    position:absolute; pointer-events:none; background:var(--paper); color:var(--ink); border-radius:6px;
+    padding:7px 10px; font-size:12px; line-height:1.4; box-shadow:0 4px 14px rgba(0,0,0,.35);
+    transform:translate(-50%, calc(-100% - 12px)); white-space:nowrap; display:none; z-index:5;
+  }
+  .tip b{font-family:'Space Grotesk',sans-serif;}
+  .person-note{font-size:11.5px; color:var(--mist-soft); margin:10px 0 0; line-height:1.55;}
+  .hero-empty{margin-top:16px; padding:22px; border:1px dashed var(--line-soft); border-radius:8px; color:var(--mist-soft); font-size:13px; text-align:center;}
 
   /* ---------- Category sheets ---------- */
-  .sheets{ display:grid; grid-template-columns:repeat(auto-fit, minmax(195px,1fr)); gap:12px; margin-bottom:20px;}
+  .section-h{font-family:'Space Grotesk',sans-serif; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--mist-soft); margin:28px 0 10px;}
+  .sheets{ display:grid; grid-template-columns:repeat(auto-fit, minmax(170px,1fr)); gap:12px; margin-bottom:20px;}
   .sheet{
     background:var(--blueprint-2); border:1px solid var(--mist-soft); border-radius:var(--r);
     padding:14px 16px 16px; cursor:pointer; text-align:left; color:var(--mist); font-family:inherit;
@@ -107,23 +145,29 @@
   .sheet-count{ font-family:'Space Grotesk', sans-serif; font-size:28px; font-weight:700; line-height:1;}
   .sheet-meta{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--mist-soft); margin-top:6px;}
   .sheet-rate{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--brass); margin-top:4px; font-weight:600;}
-  .sheet.active .sheet-rate{color:#3a2c0c;}
 
-  /* ---------- Panels / charts ---------- */
-  .charts{ display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:16px; margin-bottom:20px;}
-  .panel{ background:var(--blueprint-2); border:1px solid var(--mist-soft); border-radius:var(--r); padding:16px 18px 18px;}
+  /* ---------- Bar panels: fixed label + value columns so every track is the same length ---------- */
+  .charts{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:16px; margin-bottom:20px;}
+  @media(max-width:1100px){ .charts{grid-template-columns:repeat(2, minmax(0,1fr));} }
+  @media(max-width:600px){ .charts{grid-template-columns:minmax(0,1fr);} }
+  .panel{ background:var(--blueprint-2); border:1px solid var(--mist-soft); border-radius:var(--r); padding:16px 18px 18px; min-width:0;}
   .panel h3{ font-family:'Space Grotesk', sans-serif; font-size:13px; font-weight:600; margin:0 0 4px; text-transform:uppercase; letter-spacing:.06em;}
   .panel .panel-sub{font-size:10.5px;color:var(--mist-soft);margin:0 0 14px;font-family:'IBM Plex Mono',monospace;}
-  .bar-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin-bottom:9px;font-size:12px;}
-  .bar-row .blabel{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--mist-soft);white-space:nowrap;text-align:right;}
-  .bar-track{ height:9px;border-radius:3px;background:rgba(255,255,255,.08);
-    background-image:repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 1px, transparent 1px 10%); overflow:hidden;}
-  .bar-fill{height:100%;border-radius:3px;background:var(--line);}
+  .bars{display:flex; flex-direction:column; gap:8px;}
+  .bar-row{
+    display:grid; grid-template-columns:7.2rem minmax(0,1fr) 2.6rem; align-items:center; gap:10px;
+    font-size:12px; padding:2px 0; border-radius:4px;
+  }
+  .bar-row:hover .bar-track{background-color:rgba(255,255,255,.14);}
+  .bar-row .blabel{font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--mist-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right;}
+  .bar-track{ height:10px; border-radius:4px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .bar-fill{height:100%; border-radius:4px; background:var(--line); min-width:3px;}
+  .bar-fill.zero{min-width:0;}
   .bar-fill.brass{background:var(--brass);}
   .bar-fill.wax{background:var(--wax);}
   .bar-fill.green{background:var(--green);}
-  .bar-val{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--mist);min-width:34px;}
-  @media(max-width:1100px){ .charts{grid-template-columns:1fr 1fr;} }
+  .bar-val{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--mist); text-align:right; font-variant-numeric:tabular-nums;}
+  .panel-note{font-size:11px;color:var(--mist-soft);margin-top:8px;}
 
   /* ---------- Movements log ---------- */
   .movepanel{ background:var(--blueprint-2); border:1px solid var(--mist-soft); border-radius:var(--r); padding:16px 18px 18px; margin-bottom:20px;}
@@ -145,39 +189,32 @@
   .controls input[type=text]{ flex:1;min-width:200px; background:var(--paper); border:1px solid var(--paper-line);
     border-radius:6px; padding:9px 12px; color:var(--ink); font-family:'IBM Plex Sans',sans-serif; font-size:13.5px;}
   .controls select{ background:var(--paper); border:1px solid var(--paper-line); border-radius:6px;
-    padding:9px 10px; color:var(--ink); font-family:'IBM Plex Sans',sans-serif; font-size:13px;}
-  .controls button{
-    background:transparent;border:1px solid var(--mist-soft);color:var(--mist);border-radius:6px;
-    padding:9px 14px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;cursor:pointer;
-  }
+    padding:9px 10px; color:var(--ink); font-family:'IBM Plex Sans',sans-serif; font-size:13px; max-width:100%;}
+  .controls button{ background:transparent;border:1px solid var(--mist-soft);color:var(--mist);border-radius:6px;
+    padding:9px 14px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;cursor:pointer; }
   .controls button:hover{border-color:var(--brass);color:var(--brass);}
   .resultcount{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--mist-soft);margin-bottom:10px;}
 
   /* ---------- Table ---------- */
-  .tablewrap{ background:var(--paper); border-radius:var(--r); overflow:auto; border:1px solid var(--paper-line);}
+  .tablewrap{ background:var(--paper); border-radius:var(--r); overflow:auto; border:1px solid var(--paper-line); max-height:80vh;}
   table{width:100%; border-collapse:collapse; font-size:12.5px; color:var(--ink); min-width:1080px;}
-  thead th{
-    position:sticky; top:0; background:var(--paper-2); text-align:left; padding:10px 12px;
+  thead th{ position:sticky; top:0; background:var(--paper-2); text-align:left; padding:10px 12px;
     font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.06em;
-    color:var(--ink-soft); border-bottom:1px solid var(--paper-line); cursor:pointer; white-space:nowrap;
-  }
+    color:var(--ink-soft); border-bottom:1px solid var(--paper-line); cursor:pointer; white-space:nowrap; }
   thead th:hover{color:var(--wax);}
   tbody td{padding:9px 12px; border-bottom:1px solid var(--paper-line); vertical-align:middle;}
   tbody tr:hover{background:var(--paper-2);}
   .rankcell{font-family:'IBM Plex Mono',monospace; color:var(--ink-soft);}
-  .namecell{font-weight:600;}
+  .namecell button{all:unset; font-weight:600; cursor:pointer; border-bottom:1px dotted var(--ink-soft);}
+  .namecell button:hover{color:var(--wax); border-bottom-color:var(--wax);}
   .desigcell{color:var(--ink-soft); font-size:12px;}
   .datecell{font-family:'IBM Plex Mono',monospace; font-size:11.5px;}
-  .catpill{ font-family:'IBM Plex Mono',monospace; font-size:10px; background:var(--blueprint-2); color:var(--mist);
-    padding:3px 8px; border-radius:20px; white-space:nowrap;}
+  .catpill{ font-family:'IBM Plex Mono',monospace; font-size:10px; background:var(--blueprint-2); color:var(--mist); padding:3px 8px; border-radius:20px; white-space:nowrap;}
   .waitbadge{display:inline-flex; align-items:center; gap:6px; font-family:'IBM Plex Mono',monospace; font-size:11.5px;}
   .dot{width:7px;height:7px;border-radius:50%; display:inline-block;}
-  .dot.fresh{background:var(--green);}
-  .dot.mid{background:var(--brass);}
-  .dot.long{background:var(--wax);}
+  .dot.fresh{background:var(--green);} .dot.mid{background:var(--brass);} .dot.long{background:var(--wax);}
   .movecell{font-family:'IBM Plex Mono',monospace; font-size:11.5px;}
-  .movecell.up{color:var(--green);}
-  .movecell.new{color:var(--brass);}
+  .movecell.up{color:#2f7a45;} .movecell.new{color:#9a6a1f;}
   .estcell{font-family:'IBM Plex Mono',monospace; font-size:11.5px;}
   .estcell .estdate{font-weight:600;}
   .estcell .estmuted{color:var(--ink-soft); font-style:italic;}
@@ -198,7 +235,7 @@
   <div class="titleblock" id="titleblock">
     <div class="tb-cell tb-main">
       <h1>NUST Faculty Housing Registry</h1>
-      <p>Multi-snapshot applicant queue &amp; projected turn estimator</p>
+      <p>Your queue position over time &amp; when to expect your turn</p>
     </div>
     <div class="tb-cell">
       <div class="tb-label">Latest register</div>
@@ -220,44 +257,61 @@
 
   <div class="notice" id="notice"></div>
 
-  <div class="searchpanel">
-    <h2>Find your position</h2>
-    <p>Search your name to see your current rank, how long you've waited, and a projected turn based on how fast this category has been moving.</p>
-    <input type="text" id="personSearch" placeholder="Type your name (e.g. Ahsan, Nadia Jahan, Dr Zeshan)…" autocomplete="off">
-    <div class="search-results" id="searchResults"></div>
-  </div>
+  <section class="hero">
+    <h2>Where are you in the queue?</h2>
+    <p>Search your name to see your position on every waiting list published so far, and a line fitted to that movement showing when your position is projected to reach the front.</p>
+    <input type="text" id="personSearch" placeholder="Type your name (e.g. Ahsan, Nadia Jahan, Zeshan)…" autocomplete="off">
+    <div class="hits" id="hits"></div>
+    <div class="hero-empty" id="heroEmpty">Start typing a name above. You can also click any name in the full list further down.</div>
 
+    <div class="person" id="person">
+      <div class="person-head">
+        <div>
+          <div class="person-name" id="pName"></div>
+          <div class="person-sub" id="pSub"></div>
+        </div>
+        <button class="sharelink" id="shareBtn" type="button">Copy link to this view</button>
+      </div>
+      <div class="tiles" id="pTiles"></div>
+      <div class="legend" id="pLegend"></div>
+      <div class="chartbox" id="trajChart"><div class="tip" id="tip"></div></div>
+      <p class="person-note" id="pNote"></p>
+    </div>
+  </section>
+
+  <h2 class="section-h">All categories</h2>
   <div class="sheets" id="sheets"></div>
 
   <div class="charts">
     <div class="panel">
       <h3>By category</h3>
       <p class="panel-sub">applicants currently on each list</p>
-      <div id="chartCats"></div>
+      <div class="bars" id="chartCats"></div>
     </div>
     <div class="panel">
       <h3>Queue velocity</h3>
-      <p class="panel-sub">est. allocations / month, by category</p>
-      <div id="chartVelocity"></div>
+      <p class="panel-sub">est. allocations / month</p>
+      <div class="bars" id="chartVelocity"></div>
     </div>
     <div class="panel">
       <h3>By department</h3>
-      <p class="panel-sub">top departments in current view</p>
-      <div id="chartDepts"></div>
+      <p class="panel-sub">top 10 in current view</p>
+      <div class="bars" id="chartDepts"></div>
     </div>
     <div class="panel">
       <h3>Wait distribution</h3>
       <p class="panel-sub">time since request, current view</p>
-      <div id="chartWait"></div>
+      <div class="bars" id="chartWait"></div>
     </div>
   </div>
 
   <div class="movepanel">
     <h3>Recent movement</h3>
-    <p class="panel-sub" id="moveSub">people who left each list are presumed allocated (or withdrawn); this is what the velocity numbers above are built from</p>
+    <p class="panel-sub" id="moveSub">people who left each list are presumed allocated (or withdrawn)</p>
     <div class="move-grid" id="moveGrid"></div>
   </div>
 
+  <h2 class="section-h">Full list</h2>
   <div class="controls">
     <input type="text" id="search" placeholder="Filter by name or department…">
     <select id="designationFilter"><option value="">All designations</option></select>
@@ -293,16 +347,17 @@
   </div>
 
   <details class="method">
-    <summary>How the projected turn is calculated</summary>
+    <summary>How the projection is calculated</summary>
     <div class="body">
-      <p><strong>Velocity.</strong> Each time a new register is added, this page compares it to the previous one, category by category. Anyone who was on a list before and isn't anymore is counted as a <em>departure</em> — almost always an allocation, occasionally a withdrawal or transfer between categories, which we can't fully tell apart from the register alone. Departures ÷ days between the two lists ÷ <code>30.44</code> gives allocations per month for that category. With more than one interval on file, the rate is the total departures across all intervals divided by total days — this smooths out any one unusually quiet or busy stretch.</p>
-      <p><strong>Projected turn.</strong> For someone at rank <code>R</code> in a category, the estimate is <code>R ÷ monthly rate</code> months from the latest register date. This assumes the category keeps clearing from the front at roughly its historical pace — a reasonable first estimate, not a promise. It will get more reliable as more registers are added, and categories with only one interval of data (as now) carry a wider margin of error.</p>
-      <p><strong>Matching people across lists.</strong> Names are matched after stripping titles (Dr, Mr, Ms, Engr…) and punctuation. A small number of spelling variants between PDFs (e.g. OCR differences) are caught with a fuzzy match against department and request date. Genuine near-duplicate names in different categories are treated as different applications, since categories are matched separately.</p>
-      <p><strong>Adding a new register.</strong> Convert the new PDF into a dated JSON file following the same shape as the existing files in <code>/data</code>, add its filename to <code>data/manifest.json</code>, and push. No code changes needed — this page re-reads the manifest and recomputes everything on load.</p>
+      <p><strong>Your position over time.</strong> Every published register is matched against the next one, category by category, so the same person can be followed across lists. Each dot on the chart is your Ser number (queue position) on one register.</p>
+      <p><strong>Your trend (the fit).</strong> A least-squares line is fitted through your positions over time. Its slope is how many places you have actually moved up per month. That slope already counts people allocated ahead of you, and older requests slotted in ahead of you. The line is drawn through your latest position and continued until it reaches zero, and that date is your projected turn. This needs you to be on at least two registers and to have moved forward between them.</p>
+      <p><strong>Category pace.</strong> This is the fallback, also drawn for comparison. Anyone who was on a list and isn't on the next one counts as a departure. That's almost always an allocation, though occasionally it's a withdrawal or a move to another category. Total departures ÷ total days ÷ <code>30.44</code> gives allocations per month. For someone at position <code>R</code>, the estimate is <code>R ÷ monthly rate</code> months from the latest register.</p>
+      <p>The projected turn in the full list uses your trend where it exists and category pace otherwise. Both assume the recent pace continues. They're planning estimates, not promises, and they get more reliable with every register added.</p>
+      <p><strong>Matching people across lists.</strong> Names are matched after stripping titles (Dr, Mr, Ms, Engr…) and punctuation. Spelling differences between PDFs are caught with a fuzzy match that also checks department and request date.</p>
     </div>
   </details>
 
-  <footer>Source: NUST Directorate of Accommodation waiting lists. Rankings and rates are estimates for planning purposes only and are not an official commitment from NUST.</footer>
+  <footer>Source: NUST Directorate of Accommodation waiting lists. Rankings and projections are estimates for planning purposes only and are not an official commitment from NUST.</footer>
 </div>
 
 <script>
@@ -315,16 +370,17 @@ const CATS = [
   {key:'iqra',  label:'2 Bed — Iqra V, W, X, Y Blocks',sheet:'2 Bed · Iqra'},
   {key:'1bed',  label:'1 Bed',                         sheet:'1 Bed'}
 ];
+const CAT_BY_KEY = Object.fromEntries(CATS.map(c=>[c.key,c]));
 const MS_DAY = 86400000;
 const MS_MONTH = MS_DAY * 30.4368;
+const CAP_MONTHS = 240;   // projections drawn at most 20 years out
 
 /* ============================== HELPERS ============================== */
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function normName(name){
   return name.toLowerCase()
     .replace(/^(dr\.?|mr\.?|ms\.?|mrs\.?|engr\.?|prof\.?)\s+/,'')
-    .replace(/[^a-z ]/g,'')
-    .replace(/\s+/g,' ')
-    .trim();
+    .replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
 }
 function levenshtein(a,b){
   const m=a.length,n=b.length;
@@ -332,60 +388,64 @@ function levenshtein(a,b){
   let prev = Array.from({length:n+1},(_,i)=>i);
   for(let i=1;i<=m;i++){
     let cur=[i];
-    for(let j=1;j<=n;j++){
-      cur[j] = a[i-1]===b[j-1] ? prev[j-1] : 1+Math.min(prev[j-1],prev[j],cur[j-1]);
-    }
+    for(let j=1;j<=n;j++) cur[j] = a[i-1]===b[j-1] ? prev[j-1] : 1+Math.min(prev[j-1],prev[j],cur[j-1]);
     prev=cur;
   }
   return prev[n];
 }
 function simRatio(a,b){
   if(!a.length && !b.length) return 1;
-  const d = levenshtein(a,b);
-  return 1 - d/Math.max(a.length,b.length);
+  return 1 - levenshtein(a,b)/Math.max(a.length,b.length);
 }
 function fmtWait(days){
   if(days < 0) days = 0;
   if(days < 30) return days+"d";
-  if(days < 365){ const m = Math.round(days/30.4); return m+"mo"; }
+  if(days < 365) return Math.round(days/30.4)+"mo";
   const y = Math.floor(days/365.25);
   const rem = Math.round((days - y*365.25)/30.4);
   return rem>0 ? y+"y "+rem+"mo" : y+"y";
 }
-function waitTier(days){
-  if(days < 365) return 'fresh';
-  if(days < 1095) return 'mid';
-  return 'long';
-}
-function fmtDate(d){
-  return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
-}
+function waitTier(days){ return days<365 ? 'fresh' : (days<1095 ? 'mid' : 'long'); }
+function fmtDate(d){ return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+function fmtMonYr(d){ return d.toLocaleDateString('en-GB',{month:'short',year:'numeric'}); }
 function fmtMonths(m){
+  if(m > CAP_MONTHS) return "20+ yr";
   if(m < 1) return "< 1 mo";
   if(m < 24) return Math.round(m)+" mo";
   return (m/12).toFixed(1)+" yr";
 }
-function bar(label, value, max, cls){
-  const pct = max>0 ? Math.max(2, Math.round(value/max*100)) : 0;
-  return `<div class="bar-row">
-    <div class="blabel">${label}</div>
-    <div class="bar-track"><div class="bar-fill ${cls||''}" style="width:${pct}%"></div></div>
-    <div class="bar-val">${value}</div>
+function bar(label, value, max, cls, title){
+  const pct = max>0 ? Math.max(0, Math.min(100, value/max*100)) : 0;
+  return `<div class="bar-row" title="${esc(title||label)}: ${esc(value)}">
+    <div class="blabel">${esc(label)}</div>
+    <div class="bar-track"><div class="bar-fill ${cls||''} ${value>0?'':'zero'}" style="width:${pct}%"></div></div>
+    <div class="bar-val">${esc(value)}</div>
   </div>`;
 }
 function showNotice(html){
   const el = document.getElementById('notice');
-  el.innerHTML = html;
-  el.style.display = 'block';
+  el.innerHTML = html; el.style.display = 'block';
+}
+function niceStep(range, target){
+  const raw = range/target, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const f = raw/p;
+  return (f<=1?1:f<=2?2:f<=5?5:10)*p;
+}
+/* least-squares slope of rank vs time (months); returns null if < 2 points */
+function fitSlope(hist){
+  if(hist.length < 2) return null;
+  const xs = hist.map(h=>h.t/MS_MONTH), ys = hist.map(h=>h.rank);
+  const n = xs.length, mx = xs.reduce((a,b)=>a+b)/n, my = ys.reduce((a,b)=>a+b)/n;
+  let sxy=0, sxx=0;
+  for(let i=0;i<n;i++){ sxy += (xs[i]-mx)*(ys[i]-my); sxx += (xs[i]-mx)**2; }
+  return sxx>0 ? sxy/sxx : null;
 }
 
 /* ============================== NAME MATCHING BETWEEN TWO SNAPSHOTS ============================== */
 function matchCategory(oldRows, newRows){
-  // rows: [{name, desig, dept, dateStr, norm}]
   const oldPool = oldRows.map((r,i)=>({...r, idx:i}));
   const newPool = newRows.map((r,i)=>({...r, idx:i}));
-  const stayed = []; // {oldRow, newRow}
-  // pass 1: exact normalized name match
+  const stayed = [];
   const newByNorm = new Map();
   newPool.forEach(r=>{ if(!newByNorm.has(r.norm)) newByNorm.set(r.norm,[]); newByNorm.get(r.norm).push(r); });
   const usedNew = new Set(), usedOld = new Set();
@@ -397,7 +457,6 @@ function matchCategory(oldRows, newRows){
       usedOld.add(o.idx); usedNew.add(n.idx);
     }
   });
-  // pass 2: fuzzy match remaining, using name similarity + (dept match or close date)
   const remOld = oldPool.filter(o=>!usedOld.has(o.idx));
   const remNew = newPool.filter(n=>!usedNew.has(n.idx));
   const pairs = [];
@@ -408,9 +467,7 @@ function matchCategory(oldRows, newRows){
         const sameDept = o.dept.toLowerCase() === n.dept.toLowerCase();
         const dOld = new Date(o.dateStr+"T00:00:00"), dNew = new Date(n.dateStr+"T00:00:00");
         const closeDate = Math.abs(dOld-dNew) <= 10*MS_DAY;
-        if(sameDept || closeDate){
-          pairs.push({o,n,score:sim + (sameDept?0.1:0) + (closeDate?0.05:0)});
-        }
+        if(sameDept || closeDate) pairs.push({o,n,score:sim + (sameDept?0.1:0) + (closeDate?0.05:0)});
       }
     });
   });
@@ -422,16 +479,18 @@ function matchCategory(oldRows, newRows){
       usedOld2.add(p.o.idx); usedNew2.add(p.n.idx);
     }
   });
-  const departed = remOld.filter(o=>!usedOld2.has(o.idx));
-  const arrived = remNew.filter(n=>!usedNew2.has(n.idx));
-  return {stayed, departed, arrived};
+  return {
+    stayed,
+    departed: remOld.filter(o=>!usedOld2.has(o.idx)),
+    arrived:  remNew.filter(n=>!usedNew2.has(n.idx))
+  };
 }
 
 /* ============================== MAIN ============================== */
 async function main(){
   let manifest, snapshots;
   try{
-    const mRes = await fetch('data/manifest.json');
+    const mRes = await fetch('data/manifest.json', {cache:'no-cache'});
     if(!mRes.ok) throw new Error('manifest fetch failed: '+mRes.status);
     manifest = await mRes.json();
     snapshots = await Promise.all(manifest.snapshots.map(async f=>{
@@ -440,33 +499,30 @@ async function main(){
       return r.json();
     }));
   }catch(err){
-    showNotice(`Couldn't load the data files (<code>${err.message}</code>). This page loads <code>data/*.json</code> via <code>fetch()</code>, which browsers block on a plain <code>file://</code> path. Serve it locally with e.g. <code>python3 -m http.server</code> and open <code>http://localhost:8000</code>, or view it once it's published on GitHub Pages.`);
+    showNotice(`Couldn't load the data files (<code>${esc(err.message)}</code>). This page loads <code>data/*.json</code> via <code>fetch()</code>, which browsers block on a plain <code>file://</code> path. Serve it locally with e.g. <code>python3 -m http.server</code> and open <code>http://localhost:8000</code>, or view it once it's published on GitHub Pages.`);
     return;
   }
 
   snapshots.sort((a,b)=> a.date.localeCompare(b.date));
-  // attach norm to every row
   snapshots.forEach(snap=>{
     CATS.forEach(c=>{
-      snap.categories[c.key] = (snap.categories[c.key]||[]).map(row=>{
-        const [name,desig,dept,dateStr] = row;
-        return {name,desig,dept,dateStr,norm:normName(name)};
-      });
+      snap.categories[c.key] = (snap.categories[c.key]||[]).map(([name,desig,dept,dateStr])=>
+        ({name,desig,dept,dateStr,norm:normName(name)}));
     });
   });
 
   const latest = snapshots[snapshots.length-1];
   const prev = snapshots.length>1 ? snapshots[snapshots.length-2] : null;
+  const latestDate = new Date(latest.date+"T00:00:00");
 
   /* -------- diff every consecutive pair, per category -------- */
-  const periodsByCat = {}; // key -> [{fromDate,toDate,days,departed:[],arrived:[],stayed:[]}]
+  const periodsByCat = {};
   CATS.forEach(c=> periodsByCat[c.key] = []);
   for(let i=1;i<snapshots.length;i++){
     const a = snapshots[i-1], b = snapshots[i];
     const days = (new Date(b.date+"T00:00:00") - new Date(a.date+"T00:00:00")) / MS_DAY;
     CATS.forEach(c=>{
-      const res = matchCategory(a.categories[c.key], b.categories[c.key]);
-      periodsByCat[c.key].push({fromDate:a.date, toDate:b.date, days, ...res});
+      periodsByCat[c.key].push({fromDate:a.date, toDate:b.date, days, ...matchCategory(a.categories[c.key], b.categories[c.key])});
     });
   }
 
@@ -476,59 +532,261 @@ async function main(){
     const periods = periodsByCat[c.key];
     const totalDeparted = periods.reduce((s,p)=>s+p.departed.length,0);
     const totalDays = periods.reduce((s,p)=>s+p.days,0);
-    const monthlyRate = totalDays>0 ? totalDeparted/totalDays*30.4368 : 0;
-    const lastPeriod = periods.length ? periods[periods.length-1] : null;
-    RATE[c.key] = {monthlyRate, periods: periods.length, totalDays, totalDeparted, lastPeriod};
+    RATE[c.key] = {monthlyRate: totalDays>0 ? totalDeparted/totalDays*30.4368 : 0, periods: periods.length, totalDays, totalDeparted};
   });
 
-  /* -------- rank-change map for latest period (prevRank lookup) -------- */
-  const prevRankMap = {}; // catKey -> Map(normName -> {prevRank, prevTotal})
-  CATS.forEach(c=> prevRankMap[c.key] = new Map());
-  if(prev){
-    const lastPer = periodsByCat[CATS[0].key].length ? true : false;
-    CATS.forEach(c=>{
-      const per = periodsByCat[c.key][periodsByCat[c.key].length-1];
-      per.stayed.forEach(s=>{
-        prevRankMap[c.key].set(s.newRow.norm, s.oldRow.idx+1);
-      });
+  /* -------- per-person history: walk each latest row back through the matches -------- */
+  const HIST = {};
+  CATS.forEach(c=>{
+    const per = periodsByCat[c.key];
+    const backMaps = per.map(p=>{ const m=new Map(); p.stayed.forEach(s=>m.set(s.newRow.idx, s.oldRow.idx)); return m; });
+    HIST[c.key] = latest.categories[c.key].map((row,i)=>{
+      const h = [{date:latest.date, rank:i+1}];
+      let idx = i;
+      for(let k=per.length-1;k>=0;k--){
+        if(!backMaps[k].has(idx)) break;
+        idx = backMaps[k].get(idx);
+        h.unshift({date:snapshots[k].date, rank:idx+1});
+      }
+      return h.map(x=>({...x, d:new Date(x.date+"T00:00:00"), t:new Date(x.date+"T00:00:00")-latestDate}));
     });
-  }
+  });
 
   /* -------- build RECORDS for latest snapshot -------- */
   const now = new Date();
-  const latestDate = new Date(latest.date+"T00:00:00");
-  let RECORDS = [];
+  const RECORDS = [];
   CATS.forEach(cat=>{
+    const total = latest.categories[cat.key].length;
     latest.categories[cat.key].forEach((row,i)=>{
       const rank = i+1;
       const d = new Date(row.dateStr+"T00:00:00");
-      const days = Math.floor((now - d)/MS_DAY);
+      const hist = HIST[cat.key][i];
       const rate = RATE[cat.key].monthlyRate;
-      const estMonths = rate>0 ? rank/rate : null;
-      const estDate = estMonths!=null ? new Date(latestDate.getTime() + estMonths*MS_MONTH) : null;
-      const prevRank = prevRankMap[cat.key].get(row.norm) || null;
+      const slope = fitSlope(hist);                                  // places per month (negative = moving up)
+      const ownMonths = (slope!=null && slope < -0.01) ? rank/(-slope) : null;
+      const paceMonths = rate>0 ? rank/rate : null;
+      const estMonths = ownMonths!=null ? ownMonths : paceMonths;
+      const basis = ownMonths!=null ? 'own' : (paceMonths!=null ? 'pace' : null);
+      const prevRank = hist.length>1 && hist[hist.length-2].date===prev?.date ? hist[hist.length-2].rank : null;
       RECORDS.push({
-        rank, name:row.name, desig:row.desig, dept:row.dept,
+        id: cat.key+'/'+row.norm.replace(/ /g,'-'), rank, total, name:row.name, desig:row.desig, dept:row.dept,
         date:d, dateStr:row.dateStr, catKey:cat.key, catLabel:cat.label,
-        days, estMonths, estDate, prevRank, isNew: prev ? (prevRank===null) : false
+        days: Math.floor((now - d)/MS_DAY),
+        hist, slope, ownMonths, paceMonths, estMonths, basis,
+        estDate: estMonths!=null ? new Date(latestDate.getTime() + estMonths*MS_MONTH) : null,
+        prevRank, isNew: prev ? (prevRank===null) : false
       });
     });
   });
   const TOTAL = RECORDS.length;
+  const BY_ID = new Map(RECORDS.map(r=>[r.id,r]));
 
   /* ============================== HEADER STATS ============================== */
   document.getElementById('statLatestDate').innerHTML = fmtDate(latestDate) + '<small>as printed by DDAdmin</small>';
-  const first = snapshots[0];
-  document.getElementById('statTracking').innerHTML = fmtDate(new Date(first.date+"T00:00:00")) + '<small id="statTrackingSub"></small>';
+  document.getElementById('statTracking').innerHTML = fmtDate(new Date(snapshots[0].date+"T00:00:00")) + '<small id="statTrackingSub"></small>';
   document.getElementById('statTrackingSub').textContent = snapshots.length + (snapshots.length===1 ? ' register on file' : ' registers on file');
   document.getElementById('statTotal').innerHTML = TOTAL + '<small>across 6 categories</small>';
   const longest = RECORDS.reduce((a,b)=> b.days > a.days ? b : a, RECORDS[0]);
   document.getElementById('statLongest').innerHTML = fmtWait(longest.days) + '<small id="statLongestName"></small>';
   document.getElementById('statLongestName').textContent = longest.name + ' · ' + longest.catLabel;
-
   if(snapshots.length < 2){
-    showNotice('Only one register is on file so far — velocity and projected-turn estimates need at least two registers to compute a rate. Add the next list to <code>data/</code> and update <code>manifest.json</code> to unlock them.');
+    showNotice('Only one register is on file so far, so the trend and projected-turn estimates can\'t be computed yet. They need at least two registers.');
   }
+
+  /* ============================== HERO: PERSON TRAJECTORY ============================== */
+  const personInput = document.getElementById('personSearch');
+  const hitsEl = document.getElementById('hits');
+  const personEl = document.getElementById('person');
+  const heroEmpty = document.getElementById('heroEmpty');
+  const tipEl = document.getElementById('tip');
+  let selected = null, lastHits = [];
+
+  function renderHits(){
+    const q = personInput.value.trim().toLowerCase();
+    if(!q){ hitsEl.innerHTML=''; lastHits=[]; return; }
+    const nq = normName(q);
+    lastHits = RECORDS.filter(r=> r.name.toLowerCase().includes(q) || (nq && normName(r.name).includes(nq))).slice(0,12);
+    if(!lastHits.length){
+      hitsEl.innerHTML = '<div class="hits-empty">No match in the current register. Check the spelling. If you were allocated a house, your name will have dropped off the list.</div>';
+      return;
+    }
+    hitsEl.innerHTML = lastHits.map(r=>`<button class="hit ${selected && selected.id===r.id?'active':''}" data-id="${r.id}" type="button">
+      <b>${esc(r.name)}</b><span>${esc(CAT_BY_KEY[r.catKey].sheet)} · #${r.rank} · ${esc(r.dept)}</span></button>`).join('');
+  }
+  hitsEl.addEventListener('click', e=>{
+    const b = e.target.closest('.hit'); if(b) selectPerson(BY_ID.get(b.dataset.id));
+  });
+  personInput.addEventListener('input', ()=>{
+    renderHits();
+    if(lastHits.length && (!selected || !lastHits.includes(selected))) selectPerson(lastHits[0], false);
+  });
+
+  function selectPerson(r, updateInput){
+    selected = r;
+    if(!r){ personEl.classList.remove('show'); heroEmpty.style.display=''; return; }
+    if(updateInput){ personInput.value = r.name; }
+    renderHits();
+    heroEmpty.style.display = 'none';
+    personEl.classList.add('show');
+    try{ history.replaceState(null,'','#'+encodeURIComponent(r.id)); }catch(e){}
+    renderPerson(r);
+  }
+
+  function renderPerson(r){
+    const cat = CAT_BY_KEY[r.catKey];
+    document.getElementById('pName').textContent = r.name;
+    document.getElementById('pSub').textContent = `${r.desig} · ${r.dept} · ${cat.label} · requested ${fmtDate(r.date)}`;
+
+    const first = r.hist[0];
+    const moved = first.rank - r.rank;
+    const movedStr = r.hist.length<2 ? 'first list' : (moved>0 ? `▲ ${moved}` : moved<0 ? `▼ ${-moved}` : 'no change');
+    const movedSub = r.hist.length<2 ? 'appears on 1 register so far' : `since ${fmtDate(first.d)} (#${first.rank})`;
+    const pace = r.slope!=null ? (-r.slope) : null;
+    const paceStr = pace==null ? '—' : (pace>0 ? pace.toFixed(1)+' / mo' : 'not moving');
+    const totalWaitDays = r.estDate ? Math.round((r.estDate - r.date)/MS_DAY) : null;
+
+    const tiles = [
+      {l:'Position now', v:`#${r.rank}`, s:`of ${r.total} on ${fmtDate(latestDate)}`},
+      {l:'Moved', v:movedStr, s:movedSub},
+      {l:'Your pace (fit)', v:paceStr, s: pace==null ? 'needs 2+ registers' : `places gained per month`},
+      {l:'Projected turn', v: r.estDate ? (r.estMonths>CAP_MONTHS ? '20+ yrs' : fmtMonYr(r.estDate)) : '—',
+        s: r.estDate ? `~${fmtMonths(r.estMonths)} from latest list · ${r.basis==='own'?'your trend':'category pace'}` : 'insufficient data yet', key:true},
+      {l:'Total wait by then', v: totalWaitDays!=null && r.estMonths<=CAP_MONTHS ? fmtWait(totalWaitDays) : '—', s:`waited ${fmtWait(r.days)} so far`},
+    ];
+    document.getElementById('pTiles').innerHTML = tiles.map(t=>`<div class="tile ${t.key?'key':''}">
+      <div class="tile-l">${t.l}</div><div class="tile-v">${esc(t.v)}</div><div class="tile-s">${esc(t.s)}</div></div>`).join('');
+
+    const leg = ['<span><i class="obs"></i>Your position on each register</span>'];
+    if(r.ownMonths!=null) leg.push('<span><i class="own"></i>Fitted trend → projected turn</span>');
+    if(r.paceMonths!=null) leg.push('<span><i class="pace"></i>Category pace (allocations/month)</span>');
+    document.getElementById('pLegend').innerHTML = leg.join('');
+
+    let note = '';
+    if(r.hist.length<2) note = 'You appear on only one register so far, so there\'s no trend of your own to fit yet. The projection uses this category\'s overall allocation pace and will switch to your own trend once the next list is out.';
+    else if(r.ownMonths==null) note = 'You haven\'t moved forward across the registers on file, sometimes because older requests were slotted in ahead. So there\'s no forward trend to fit, and the projection falls back to the category pace.';
+    else {
+      const both = r.paceMonths!=null;
+      note = `The fit uses your ${r.hist.length} positions on file.` + (both ? ` The category-pace line is shown for comparison: it assumes everyone ahead of you leaves at the category's average allocation rate.` : '');
+    }
+    document.getElementById('pNote').textContent = note + ' Estimates only, and they sharpen as more registers are added.';
+    drawTrajectory(r);
+  }
+
+  function drawTrajectory(r){
+    const box = document.getElementById('trajChart');
+    const W = Math.max(300, Math.round(box.clientWidth));
+    const H = W < 560 ? 250 : 320;
+    const m = {l:46, r:24, t:22, b:36};
+    const pts = r.hist;
+    const last = pts[pts.length-1];
+    const lastT = last.d.getTime();
+    const projs = [];
+    if(r.ownMonths!=null) projs.push({kind:'own', months:r.ownMonths, color:'var(--brass-hi)'});
+    if(r.paceMonths!=null) projs.push({kind:'pace', months:r.paceMonths, color:'var(--green-hi)'});
+
+    let tMax = lastT + 6*MS_MONTH;
+    projs.forEach(p=> tMax = Math.max(tMax, lastT + Math.min(p.months, CAP_MONTHS)*MS_MONTH));
+    const t0 = pts[0].d.getTime();
+    const span0 = tMax - t0;
+    const tMin = t0 - Math.max(20*MS_DAY, span0*0.04);
+    tMax = tMax + span0*0.04;
+    const rMax = Math.max(...pts.map(p=>p.rank), 1);
+    const yStep = niceStep(rMax, 4);
+    const yMax = Math.ceil(rMax*1.12/yStep)*yStep;
+    const X = t => m.l + (t - tMin)/(tMax - tMin)*(W - m.l - m.r);
+    const Y = v => m.t + (1 - v/yMax)*(H - m.t - m.b);
+
+    const parts = [];
+    // horizontal grid + y labels
+    for(let v=0; v<=yMax+1e-9; v+=yStep){
+      parts.push(`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)" stroke-width="1"/>`);
+      parts.push(`<text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${v===0?'front':'#'+v}</text>`);
+    }
+    // x ticks
+    const spanMonths = (tMax - tMin)/MS_MONTH;
+    const ticks = [];
+    const startD = new Date(tMin);
+    if(spanMonths > 30){
+      const yStepYrs = Math.max(1, Math.ceil(spanMonths/12 / (W<560?4:8)));
+      for(let y=startD.getFullYear()+1; ; y+=yStepYrs){ const t=new Date(y,0,1).getTime(); if(t>tMax) break; ticks.push({t, l:String(y)}); }
+    } else {
+      const mStep = spanMonths > 12 ? 3 : (spanMonths > 6 ? 2 : 1);
+      let d = new Date(startD.getFullYear(), startD.getMonth()+1, 1);
+      while(d.getTime() <= tMax){
+        if(d.getMonth() % mStep === 0) ticks.push({t:d.getTime(), l:d.toLocaleDateString('en-GB',{month:'short', year:'2-digit'})});
+        d = new Date(d.getFullYear(), d.getMonth()+1, 1);
+      }
+    }
+    ticks.forEach(k=>{
+      parts.push(`<line x1="${X(k.t)}" x2="${X(k.t)}" y1="${H-m.b}" y2="${H-m.b+5}" stroke="var(--mist-soft)" stroke-width="1"/>`);
+      parts.push(`<text x="${X(k.t)}" y="${H-m.b+18}" text-anchor="middle">${k.l}</text>`);
+    });
+    // baseline
+    parts.push(`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mist-soft)" stroke-width="1.2"/>`);
+    // latest register marker
+    parts.push(`<line x1="${X(lastT)}" x2="${X(lastT)}" y1="${m.t}" y2="${Y(0)}" stroke="var(--mist-soft)" stroke-width="1" stroke-dasharray="2 4" opacity=".6"/>`);
+    parts.push(`<text x="${X(lastT)+6}" y="${m.t+4}">latest list</text>`);
+
+    // projection lines (drawn first so observed marks sit on top)
+    const endLabels = [];
+    projs.forEach(p=>{
+      const capped = p.months > CAP_MONTHS;
+      const endT = lastT + Math.min(p.months, CAP_MONTHS)*MS_MONTH;
+      const endV = capped ? last.rank*(1 - CAP_MONTHS/p.months) : 0;
+      parts.push(`<line x1="${X(lastT)}" y1="${Y(last.rank)}" x2="${X(endT)}" y2="${Y(endV)}" stroke="${p.color}" stroke-width="2" stroke-dasharray="6 5" stroke-linecap="round"/>`);
+      if(!capped){
+        const cx = X(endT), cy = Y(0);
+        parts.push(`<path d="M${cx} ${cy-7} L${cx+7} ${cy} L${cx} ${cy+7} L${cx-7} ${cy} Z" fill="${p.color}" stroke="var(--blueprint-2)" stroke-width="2"/>`);
+      }
+      const label = capped ? '20+ yrs' : fmtMonYr(new Date(endT));
+      endLabels.push({x:X(endT), y:Y(endV), label, color:p.color, kind:p.kind, capped,
+        tip:`<b>${p.kind==='own'?'Your trend':'Category pace'}</b><br>${capped?'beyond 20 years':'projected turn: '+fmtDate(new Date(endT))}<br>${fmtMonths(p.months)} from latest list`});
+    });
+    // stagger end labels if close together
+    endLabels.sort((a,b)=>a.x-b.x);
+    endLabels.forEach((e,i)=>{
+      let ly = e.y - 14 - (i>0 && Math.abs(e.x - endLabels[i-1].x) < 70 ? 16 : 0);
+      const anchor = e.x > W - m.r - 40 ? 'end' : 'middle';
+      parts.push(`<text x="${e.x}" y="${ly}" text-anchor="${anchor}" class="lbl-strong" style="fill:${e.color}">${e.label}</text>`);
+    });
+
+    // observed line + points
+    if(pts.length>1){
+      parts.push(`<polyline points="${pts.map(p=>X(p.d.getTime())+','+Y(p.rank)).join(' ')}" fill="none" stroke="var(--brass-hi)" stroke-width="2" stroke-linejoin="round"/>`);
+    }
+    pts.forEach((p,i)=>{
+      parts.push(`<circle cx="${X(p.d.getTime())}" cy="${Y(p.rank)}" r="5.5" fill="var(--brass-hi)" stroke="var(--blueprint-2)" stroke-width="2"/>`);
+    });
+    // direct label on the latest point only
+    parts.push(`<text x="${X(lastT)-9}" y="${Y(last.rank)-10}" text-anchor="end" class="lbl-strong">#${last.rank}</text>`);
+
+    // hit targets (bigger than the marks)
+    const hits = pts.map((p,i)=>{
+      const pr = i>0 ? pts[i-1].rank - p.rank : null;
+      return {x:X(p.d.getTime()), y:Y(p.rank),
+        tip:`<b>${fmtDate(p.d)} register</b><br>position #${p.rank}${pr!=null ? (pr>0?` · ▲ ${pr}`: pr<0?` · ▼ ${-pr}`:' · no change') : ''}`};
+    }).concat(endLabels.map(e=>({x:e.x, y:e.y, tip:e.tip})));
+    hits.forEach((h,i)=> parts.push(`<circle class="hit-t" data-i="${i}" cx="${h.x}" cy="${h.y}" r="16" fill="transparent" style="cursor:pointer"/>`));
+
+    box.querySelectorAll('svg').forEach(s=>s.remove());
+    box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Queue position of ${esc(r.name)} over time with projection">${parts.join('')}</svg>`);
+    const svg = box.querySelector('svg');
+    const show = (h)=>{ tipEl.innerHTML = h.tip; tipEl.style.left = h.x+'px'; tipEl.style.top = h.y+'px'; tipEl.style.display='block'; };
+    svg.querySelectorAll('.hit-t').forEach(c=>{
+      const h = hits[+c.dataset.i];
+      c.addEventListener('pointerenter', ()=>show(h));
+      c.addEventListener('click', ()=>show(h));
+      c.addEventListener('pointerleave', ()=> tipEl.style.display='none');
+    });
+  }
+
+  let rz; window.addEventListener('resize', ()=>{ clearTimeout(rz); rz = setTimeout(()=>{ if(selected) drawTrajectory(selected); }, 120); });
+  document.getElementById('shareBtn').addEventListener('click', async ()=>{
+    const b = document.getElementById('shareBtn');
+    try{ await navigator.clipboard.writeText(location.href); b.textContent='Link copied'; }
+    catch(e){ b.textContent='Copy the address bar'; }
+    setTimeout(()=> b.textContent='Copy link to this view', 1800);
+  });
 
   /* ============================== SHEETS ============================== */
   const sheetsEl = document.getElementById('sheets');
@@ -538,10 +796,8 @@ async function main(){
     CATS.forEach(cat=>{
       const recs = RECORDS.filter(r=>r.catKey===cat.key);
       const oldest = recs.length ? recs.reduce((a,b)=> b.days > a.days ? b : a, recs[0]) : null;
-      const rateInfo = RATE[cat.key];
-      const rateStr = rateInfo.periods>0
-        ? (rateInfo.monthlyRate>0 ? '~'+rateInfo.monthlyRate.toFixed(1)+'/mo moving' : 'no vacancies yet')
-        : 'no history yet';
+      const ri = RATE[cat.key];
+      const rateStr = ri.periods>0 ? (ri.monthlyRate>0 ? '~'+ri.monthlyRate.toFixed(1)+'/mo moving' : 'no vacancies yet') : 'no history yet';
       const btn = document.createElement('button');
       btn.className = 'sheet' + (activeCat===cat.key ? ' active' : '');
       btn.innerHTML = `
@@ -549,39 +805,31 @@ async function main(){
         <div class="sheet-name">${cat.label}</div>
         <div class="sheet-count">${recs.length}</div>
         <div class="sheet-meta">applicants · longest wait ${oldest?fmtWait(oldest.days):'—'}</div>
-        <div class="sheet-rate">${rateStr}</div>
-      `;
-      btn.addEventListener('click', ()=>{
-        activeCat = (activeCat===cat.key) ? '' : cat.key;
-        renderSheets();
-        applyFilters();
-      });
+        <div class="sheet-rate">${rateStr}</div>`;
+      btn.addEventListener('click', ()=>{ activeCat = (activeCat===cat.key) ? '' : cat.key; renderSheets(); applyFilters(); });
       sheetsEl.appendChild(btn);
     });
   }
 
-  /* ============================== CHARTS ============================== */
+  /* ============================== BAR CHARTS ============================== */
   function renderCatChart(){
-    const max = Math.max(...CATS.map(c=>RECORDS.filter(r=>r.catKey===c.key).length));
-    document.getElementById('chartCats').innerHTML = CATS.map(c=>{
-      const n = RECORDS.filter(r=>r.catKey===c.key).length;
-      return bar(c.label, n, max, c.key===activeCat ? 'brass':'');
-    }).join('');
+    const counts = CATS.map(c=>RECORDS.filter(r=>r.catKey===c.key).length);
+    const max = Math.max(...counts, 1);
+    document.getElementById('chartCats').innerHTML = CATS.map((c,i)=> bar(c.sheet, counts[i], max, c.key===activeCat ? 'brass':'', c.label)).join('');
   }
   function renderVelocityChart(){
     const rates = CATS.map(c=>RATE[c.key].monthlyRate);
     const max = Math.max(...rates, 0.1);
-    document.getElementById('chartVelocity').innerHTML = CATS.map(c=>{
-      const v = RATE[c.key].monthlyRate;
-      return bar(c.label, Number(v.toFixed(1)), max, c.key===activeCat ? 'brass':'green');
-    }).join('') + (snapshots.length<2 ? '<p style="font-size:11px;color:var(--mist-soft);margin-top:6px;">Needs a second register to compute.</p>' : '');
+    document.getElementById('chartVelocity').innerHTML = CATS.map((c,i)=>
+      bar(c.sheet, Number(rates[i].toFixed(1)), max, c.key===activeCat ? 'brass':'green', c.label+' — allocations/month')).join('')
+      + (snapshots.length<2 ? '<p class="panel-note">Needs a second register to compute.</p>' : '');
   }
   function renderDeptChart(filtered){
     const counts = {};
     filtered.forEach(r=> counts[r.dept] = (counts[r.dept]||0)+1 );
     const arr = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,10);
     const max = arr.length ? arr[0][1] : 1;
-    document.getElementById('chartDepts').innerHTML = arr.map(([d,n])=> bar(d, n, max)).join('') || '<p style="font-size:12px;color:var(--mist-soft)">No matching entries.</p>';
+    document.getElementById('chartDepts').innerHTML = arr.map(([d,n])=> bar(d, n, max)).join('') || '<p class="panel-note">No matching entries.</p>';
   }
   function renderWaitChart(filtered){
     const buckets = [
@@ -593,17 +841,14 @@ async function main(){
     ];
     const counts = buckets.map(b=> filtered.filter(r=>b.test(r.days)).length );
     const max = Math.max(...counts, 1);
-    document.getElementById('chartWait').innerHTML = buckets.map((b,i)=>{
-      const cls = i<2 ? '' : (i<4 ? 'brass' : 'wax');
-      return bar(b.label, counts[i], max, cls);
-    }).join('');
+    document.getElementById('chartWait').innerHTML = buckets.map((b,i)=> bar(b.label, counts[i], max, i<2 ? '' : (i<4 ? 'brass' : 'wax'), 'Waiting '+b.label)).join('');
   }
 
   /* ============================== MOVEMENTS LOG ============================== */
   function renderMovements(){
     const grid = document.getElementById('moveGrid');
     if(snapshots.length < 2){
-      grid.innerHTML = '<p class="move-empty">No movement to show yet — this appears once a second register is on file.</p>';
+      grid.innerHTML = '<p class="move-empty">No movement to show yet. This appears once a second register is on file.</p>';
       document.getElementById('moveSub').textContent = 'appears once a second register is added';
       return;
     }
@@ -613,21 +858,17 @@ async function main(){
     grid.innerHTML = CATS.map(c=>{
       const p = periodsByCat[c.key][periodsByCat[c.key].length-1];
       const items = [];
-      p.departed.forEach(d=> items.push(`<li><span>${d.name}</span><span class="tag left">left</span></li>`));
-      p.arrived.forEach(a=> items.push(`<li><span>${a.name}</span><span class="tag joined">new</span></li>`));
-      return `<div class="move-cat">
-        <h4>${c.label}</h4>
-        <ul class="move-list">${items.length ? items.join('') : '<li class="move-empty">No change this period.</li>'}</ul>
-      </div>`;
+      p.departed.forEach(d=> items.push(`<li><span>${esc(d.name)}</span><span class="tag left">left</span></li>`));
+      p.arrived.forEach(a=> items.push(`<li><span>${esc(a.name)}</span><span class="tag joined">new</span></li>`));
+      return `<div class="move-cat"><h4>${c.label}</h4>
+        <ul class="move-list">${items.length ? items.join('') : '<li class="move-empty">No change this period.</li>'}</ul></div>`;
     }).join('');
   }
 
   /* ============================== DESIGNATION FILTER ============================== */
   const desigSel = document.getElementById('designationFilter');
   [...new Set(RECORDS.map(r=>r.desig))].sort().forEach(d=>{
-    const o = document.createElement('option');
-    o.value = d; o.textContent = d;
-    desigSel.appendChild(o);
+    const o = document.createElement('option'); o.value = d; o.textContent = d; desigSel.appendChild(o);
   });
 
   /* ============================== TABLE ============================== */
@@ -639,7 +880,6 @@ async function main(){
   function moveCellHtml(r){
     if(!prev) return '<span class="movecell">—</span>';
     if(r.isNew) return '<span class="movecell new">new</span>';
-    if(r.prevRank==null) return '<span class="movecell">—</span>';
     const delta = r.prevRank - r.rank;
     if(delta > 0) return `<span class="movecell up">▲ ${delta}</span>`;
     if(delta < 0) return `<span class="movecell">▼ ${-delta}</span>`;
@@ -647,7 +887,8 @@ async function main(){
   }
   function estCellHtml(r){
     if(r.estDate==null) return '<span class="estcell estmuted">insufficient data</span>';
-    return `<span class="estcell"><span class="estdate">${fmtDate(r.estDate)}</span><br><span class="estmuted">~${fmtMonths(r.estMonths)} out</span></span>`;
+    const when = r.estMonths > CAP_MONTHS ? '20+ yrs' : fmtDate(r.estDate);
+    return `<span class="estcell"><span class="estdate">${when}</span><br><span class="estmuted">~${fmtMonths(r.estMonths)} · ${r.basis==='own'?'your trend':'category pace'}</span></span>`;
   }
 
   function applyFilters(){
@@ -659,44 +900,38 @@ async function main(){
       if(q && !(r.name.toLowerCase().includes(q) || r.dept.toLowerCase().includes(q))) return false;
       return true;
     });
-
-    const sort = sortEl.value;
+    const catOrder = Object.fromEntries(CATS.map((c,i)=>[c.key,i]));
     rows.sort((a,b)=>{
-      switch(sort){
+      switch(sortEl.value){
         case 'wait_desc': return b.days - a.days;
         case 'wait_asc': return a.days - b.days;
-        case 'rank_asc': return (a.catLabel.localeCompare(b.catLabel)) || (a.rank-b.rank);
-        case 'est_asc': {
-          const av = a.estMonths==null ? Infinity : a.estMonths;
-          const bv = b.estMonths==null ? Infinity : b.estMonths;
-          return av-bv;
-        }
+        case 'rank_asc': return (catOrder[a.catKey]-catOrder[b.catKey]) || (a.rank-b.rank);
+        case 'est_asc': return (a.estMonths??Infinity) - (b.estMonths??Infinity);
         case 'name_asc': return a.name.localeCompare(b.name);
         case 'dept_asc': return a.dept.localeCompare(b.dept) || (b.days-a.days);
         default: return 0;
       }
     });
-
     tbody.innerHTML = rows.map(r=>`
       <tr>
         <td class="rankcell">#${r.rank}</td>
-        <td class="namecell">${r.name}</td>
-        <td class="desigcell">${r.desig}</td>
-        <td>${r.dept}</td>
+        <td class="namecell"><button type="button" data-id="${r.id}" title="Show position over time">${esc(r.name)}</button></td>
+        <td class="desigcell">${esc(r.desig)}</td>
+        <td>${esc(r.dept)}</td>
         <td><span class="catpill">${r.catLabel}</span></td>
         <td class="datecell">${fmtDate(r.date)}</td>
-        <td class="waitcell"><span class="waitbadge"><span class="dot ${waitTier(r.days)}"></span>${fmtWait(r.days)}</span></td>
+        <td><span class="waitbadge"><span class="dot ${waitTier(r.days)}"></span>${fmtWait(r.days)}</span></td>
         <td>${moveCellHtml(r)}</td>
         <td>${estCellHtml(r)}</td>
-      </tr>
-    `).join('');
-
+      </tr>`).join('');
     resultCountEl.textContent = `Showing ${rows.length} of ${TOTAL}`;
-    renderCatChart();
-    renderVelocityChart();
-    renderDeptChart(rows);
-    renderWaitChart(rows);
+    renderCatChart(); renderVelocityChart(); renderDeptChart(rows); renderWaitChart(rows);
   }
+  tbody.addEventListener('click', e=>{
+    const b = e.target.closest('button[data-id]'); if(!b) return;
+    selectPerson(BY_ID.get(b.dataset.id), true);
+    document.querySelector('.hero').scrollIntoView({behavior:'smooth', block:'start'});
+  });
 
   document.getElementById('resetBtn').addEventListener('click', ()=>{
     activeCat=''; searchEl.value=''; desigSel.value=''; sortEl.value='rank_asc';
@@ -705,44 +940,19 @@ async function main(){
   searchEl.addEventListener('input', applyFilters);
   desigSel.addEventListener('change', applyFilters);
   sortEl.addEventListener('change', applyFilters);
-
   document.querySelectorAll('thead th').forEach(th=>{
     th.addEventListener('click', ()=>{
-      const k = th.dataset.k;
-      const map = {rank:'rank_asc', name:'name_asc', desig:null, dept:'dept_asc', cat:null, date:null, wait:'wait_desc', move:null, est:'est_asc'};
-      if(map[k]){ sortEl.value = map[k]; applyFilters(); }
+      const map = {rank:'rank_asc', name:'name_asc', dept:'dept_asc', wait:'wait_desc', est:'est_asc'};
+      if(map[th.dataset.k]){ sortEl.value = map[th.dataset.k]; applyFilters(); }
     });
   });
-
-  /* ============================== PERSON SEARCH PANEL ============================== */
-  const personInput = document.getElementById('personSearch');
-  const searchResultsEl = document.getElementById('searchResults');
-  function renderPersonSearch(){
-    const q = personInput.value.trim().toLowerCase();
-    if(!q){ searchResultsEl.innerHTML = ''; return; }
-    const nq = normName(q);
-    const hits = RECORDS.filter(r=> r.name.toLowerCase().includes(q) || normName(r.name).includes(nq));
-    if(!hits.length){
-      searchResultsEl.innerHTML = '<div class="search-empty">No match in the current register. Check spelling, or your name may not be on a housing waiting list.</div>';
-      return;
-    }
-    searchResultsEl.innerHTML = hits.slice(0,8).map(r=>{
-      const estStr = r.estDate ? fmtDate(r.estDate)+' ('+fmtMonths(r.estMonths)+' out)' : 'insufficient data yet';
-      const moveStr = !prev ? '—' : (r.isNew ? 'new this update' : (r.prevRank!=null ? (r.prevRank-r.rank>0 ? 'moved up '+(r.prevRank-r.rank)+' spots' : (r.prevRank-r.rank<0 ? 'moved back '+(r.rank-r.prevRank)+' spots' : 'unchanged')) : '—'));
-      return `<div class="search-hit">
-        <div><div class="sh-name">${r.name}</div><div class="sh-sub">${r.desig} · ${r.dept} · ${r.catLabel}</div></div>
-        <div><div class="sh-stat-label">Current rank</div><div class="sh-stat-val">#${r.rank}</div></div>
-        <div><div class="sh-stat-label">Waiting</div><div class="sh-stat-val">${fmtWait(r.days)}</div></div>
-        <div><div class="sh-stat-label">Projected turn</div><div class="sh-stat-val" style="font-size:13px;">${estStr}</div></div>
-      </div>`;
-    }).join('');
-  }
-  personInput.addEventListener('input', renderPersonSearch);
 
   /* ============================== INIT ============================== */
   renderSheets();
   renderMovements();
   applyFilters();
+  const fromHash = decodeURIComponent(location.hash.slice(1));
+  if(fromHash && BY_ID.has(fromHash)) selectPerson(BY_ID.get(fromHash), true);
 }
 
 main();
